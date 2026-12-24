@@ -379,6 +379,8 @@ def run(stdout):
     )
     settings_row.speaker_module_enabled = True
     settings_row.conference_timezone = "America/Los_Angeles"
+    # The program has five-minute slots, such as the opening remarks.
+    settings_row.schedule_step_minutes = 5
     # The summit has only its Google Group: replies go there through the
     # edition's reply-to address, so the speaker team address stays blank.
     settings_row.organizers_email = ""
