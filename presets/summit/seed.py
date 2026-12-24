@@ -379,6 +379,8 @@ def run(stdout):
     )
     settings_row.speaker_module_enabled = True
     settings_row.conference_timezone = "America/Los_Angeles"
+    # The program has five-minute slots, such as the opening remarks.
+    settings_row.schedule_step_minutes = 5
     # The summit has only its Google Group: replies go there through the
     # edition's reply-to address, so the speaker team address stays blank.
     settings_row.organizers_email = ""
@@ -603,21 +605,23 @@ def run(stdout):
             )
         sessions[title] = session
 
-    # Every speaker was invited and accepted; the required items are done.
+    # Every speaker was invited to each session and accepted; the required items are done.
     for name, presenter in presenters.items():
-        invitation = presenter.invitations.first()
-        if invitation is None:
-            invitation = presenter.invitations.create(
-                message_md=(
-                    "We would love to have you at the PyCon US Maintainer Summit "
-                    "on Saturday, May 16 in Long Beach."
-                ),
-                invited_by=organizers["inessa"],
-            )
-            send_invitation(invitation, actor=organizers["inessa"])
-        if invitation.accepted_at is None:
-            accept_invitation(invitation)
-            presenter.refresh_from_db()
+        for link in presenter.session_presenters.select_related("session"):
+            invitation = presenter.invitations.filter(session=link.session).first()
+            if invitation is None:
+                invitation = presenter.invitations.create(
+                    session=link.session,
+                    message_md=(
+                        "We would love to have you at the PyCon US Maintainer Summit "
+                        "on Saturday, May 16 in Long Beach."
+                    ),
+                    invited_by=organizers["inessa"],
+                )
+                send_invitation(invitation, actor=organizers["inessa"])
+            if invitation.accepted_at is None:
+                accept_invitation(invitation)
+                presenter.refresh_from_db()
         if presenter.user_id and not presenter.user.has_usable_password():
             presenter.user.set_password(PASSWORD)
             presenter.user.save()
